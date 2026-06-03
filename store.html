@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store - Example Product</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #09090b; color: #f4f4f5; font-family: 'Inter', sans-serif; }
+        .store-card { background-color: #18181b; border: 1px solid #27272a; border-radius: 12px; }
+        .mock-payment { background-color: #27272a; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
+        .license-box { background-color: rgba(74, 222, 128, 0.1); border: 1px dashed #4ade80; border-radius: 8px; padding: 20px; text-align: center; }
+        .license-key { font-family: monospace; font-size: 1.5rem; color: #4ade80; letter-spacing: 2px; user-select: all; }
+    </style>
+</head>
+<body>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            
+            <div class="text-center mb-5">
+                <i class="bi bi-box text-primary" style="font-size: 3rem;"></i>
+                <h2 class="fw-bold mt-2">Example Product</h2>
+                <p class="text-muted">The best tool for your needs. Buy once — use forever.</p>
+            </div>
+
+            <div id="checkoutBlock" class="store-card p-4 shadow-sm">
+                <h5 class="mb-4 fw-semibold border-bottom border-secondary pb-3">Checkout</h5>
+                
+                <div class="mb-3">
+                    <label class="form-label text-muted small">Customer Name</label>
+                    <input type="text" id="clientName" class="form-control bg-dark border-secondary text-light" placeholder="For example, John Doe">
+                </div>
+
+                <div class="mock-payment d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-credit-card me-2"></i> To pay:</span>
+                    <span class="fs-5 fw-bold">$4.99</span>
+                </div>
+
+                <button id="buyButton" class="btn btn-primary w-100 py-2 fw-medium">
+                    <span id="btnText">Pay and get the software</span>
+                    <span id="btnSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                </button>
+            </div>
+
+            <div id="successBlock" class="store-card p-4 shadow-sm d-none">
+                <div class="text-center mb-4">
+                    <i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>
+                    <h4 class="fw-bold mt-3">Payment successful!</h4>
+                    <p class="text-muted">Thank you for your purchase. Your license has been generated automatically.</p>
+                </div>
+
+                <div class="license-box mb-4">
+                    <div class="text-muted small mb-2 text-uppercase">Your license key:</div>
+                    <div id="licenseKeyDisplay" class="license-key fw-bold">XXXX-XXXX-XXXX-XXXX</div>
+                    <div class="text-muted small mt-2">Copy this key. The program will ask for it upon first launch.</div>
+                </div>
+
+                <a href="#" class="btn btn-success w-100 py-2 fw-medium d-flex justify-content-center align-items-center gap-2">
+                    <i class="bi bi-download"></i> Download Example Product (12 MB)
+                </a>
+                <div class="text-center mt-3">
+                    <a href="javascript:location.reload()" class="text-muted small text-decoration-none">← Return to store</a>
+                </div>
+            </div>
+
+            <div id="errorMessage" class="alert alert-danger mt-3 d-none border-danger bg-transparent text-danger"></div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('buyButton').addEventListener('click', async function() {
+        const clientName = document.getElementById('clientName').value.trim();
+        const errorMessage = document.getElementById('errorMessage');
+        
+        if(!clientName) {
+            errorMessage.textContent = "Please enter your name.";
+            errorMessage.classList.remove('d-none');
+            return;
+        }
+
+        errorMessage.classList.add('d-none');
+        
+        document.getElementById('btnText').textContent = "Generating license...";
+        document.getElementById('btnSpinner').classList.remove('d-none');
+        this.disabled = true;
+
+        try {
+            const response = await fetch('<Your license server here>/api/license/issue_client_license', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': '<Your API_KEY here>' 
+                },
+                body: JSON.stringify({
+                    MasterWatermarkId: '<Your watermark id here>',
+                    ClientName: clientName,
+                    ValidityDays: 365
+                })
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.Message || "Server error while issuing license.");
+            }
+
+            const data = await response.json();
+
+            document.getElementById('checkoutBlock').classList.add('d-none');
+            document.getElementById('successBlock').classList.remove('d-none');
+            
+            document.getElementById('licenseKeyDisplay').textContent = data.licenseKey.toUpperCase();
+
+        } catch (error) {
+            errorMessage.textContent = "Error: " + error.message + " (Ensure the server is running and the master build is registered).";
+            errorMessage.classList.remove('d-none');
+            
+            document.getElementById('btnText').textContent = "Pay and get the software";
+            document.getElementById('btnSpinner').classList.add('d-none');
+            this.disabled = false;
+        }
+    });
+</script>
+
+</body>
+</html>
